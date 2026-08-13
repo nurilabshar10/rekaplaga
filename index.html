@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rekap Laga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0E13;
+    --surface:#12181F;
+    --surface-2:#1B232C;
+    --border:#242D38;
+    --text:#E9EEF3;
+    --text-muted:#8996A5;
+    --accent:#C6FF3D;
+    --accent-dim:#8FB82C;
+    --accent-2:#FF9F1C;
+    --danger:#FF6B6B;
+    --draw:#5C6B7A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:980px;margin:0 auto;padding:28px 20px 64px;}
+
+  /* Topbar */
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);}
+  .brand h1{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:1px;margin:0;font-weight:400;}
+  .brand h1 span{color:var(--accent);}
+  .stats-chip{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-muted);background:var(--surface);border:1px solid var(--border);padding:8px 14px;border-radius:20px;}
+  .stats-chip strong{color:var(--accent);}
+
+  /* Backup bar */
+  .backup-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:10px 14px;
+    margin-bottom:20px;
+  }
+  .backup-actions{display:flex;gap:8px;}
+  .btn-backup{
+    background:var(--accent);
+    color:#0A0E13;
+    border:none;
+    border-radius:7px;
+    padding:8px 14px;
+    font-weight:700;
+    font-size:12.5px;
+    cursor:pointer;
+  }
+  .btn-backup-outline{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn-backup-outline:hover{border-color:var(--accent);color:var(--accent);}
+  .backup-status{font-size:11.5px;color:var(--text-muted);}
+  .backup-status.dirty{color:var(--accent-2);}
+  .backup-status.ok{color:var(--accent);}
+
+  /* Login */
+  #loginScreen{
+    position:fixed;inset:0;
+    background:var(--bg);
+    display:flex;align-items:center;justify-content:center;
+    z-index:100;
+  }
+  .login-box{
+    width:100%;max-width:340px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:32px 28px;
+  }
+  .login-box .brand{justify-content:center;margin-bottom:24px;}
+  .login-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .login-field label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);font-weight:600;}
+  .login-field input{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:11px 12px;color:var(--text);font-size:14px;outline:none;}
+  .login-field input:focus{border-color:var(--accent);}
+  .btn-login{width:100%;background:var(--accent);color:#0A0E13;border:none;border-radius:8px;padding:12px;font-weight:700;font-size:14px;cursor:pointer;margin-top:6px;}
+  .btn-login:disabled{opacity:.6;cursor:default;}
+  .login-error{font-size:12.5px;color:var(--danger);margin-top:10px;min-height:16px;}
+  .btn-logout{background:transparent;border:1px solid var(--border);color:var(--text-muted);border-radius:7px;padding:8px 14px;font-size:12.5px;cursor:pointer;}
+  .btn-logout:hover{border-color:var(--danger);color:var(--danger);}
+  .sync-indicator{display:flex;align-items:center;gap:6px;}
+  .sync-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);}
+  .sync-dot.syncing{background:var(--accent-2);animation:pulse 1s infinite;}
+  @keyframes pulse{50%{opacity:.3;}}
+
+  /* Tabs */
+  .tab{background:none;border:none;color:var(--text-muted);font-family:'Inter',sans-serif;font-weight:600;font-size:14px;padding:12px 18px;cursor:pointer;position:relative;top:1px;border-bottom:2px solid transparent;transition:color .15s ease;}
+  .tab:hover{color:var(--text);}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  /* Cards */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;}
+  .card h2{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.5px;margin:0 0 16px;font-weight:400;color:var(--text);}
+
+  /* Form */
+  .form-grid{display:grid;grid-template-columns:1.2fr 1.4fr 1.4fr 1fr 1fr auto;gap:10px;align-items:end;}
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);font-weight:600;}
+  .field input{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:9px 10px;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;outline:none;transition:border-color .15s ease;}
+  .field input:focus{border-color:var(--accent);}
+  .score-pair{display:flex;align-items:center;gap:5px;}
+  .score-pair input{width:44px;text-align:center;font-family:'JetBrains Mono',monospace;}
+  .score-pair span{color:var(--text-muted);font-family:'JetBrains Mono',monospace;}
+  .btn-add{background:var(--accent);color:#0A0E13;border:none;border-radius:8px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;height:38px;transition:filter .15s ease;}
+  .btn-add:hover{filter:brightness(1.08);}
+  .form-hint{font-size:12px;color:var(--text-muted);margin-top:10px;}
+
+  .paste-hint{font-size:12.5px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;}
+  #bulkInput{
+    width:100%;
+    min-height:160px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:12px 14px;
+    color:var(--text);
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    line-height:1.6;
+    resize:vertical;
+    outline:none;
+  }
+  #bulkInput:focus{border-color:var(--accent);}
+  .paste-actions{display:flex;align-items:center;gap:14px;margin-top:12px;}
+  #bulkStatus{font-size:12.5px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;}
+  #bulkStatus.ok{color:var(--accent);}
+  #bulkStatus.err{color:var(--danger);}
+
+  /* Match list */
+  .list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .list-header input{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none;width:200px;}
+  .list-header input:focus{border-color:var(--accent);}
+
+  .ticket{
+    position:relative;
+    display:grid;
+    grid-template-columns:100px 1fr 70px 1fr 40px;
+    align-items:center;
+    gap:10px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:14px 16px;
+    margin-bottom:8px;
+  }
+  .ticket .t-time{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted);}
+  .ticket .t-team{font-size:14px;font-weight:600;}
+  .ticket .t-team.home{text-align:right;}
+  .ticket .t-score{
+    font-family:'JetBrains Mono',monospace;
+    text-align:center;
+    border-left:1px dashed var(--border);
+    border-right:1px dashed var(--border);
+    padding:2px 8px;
+  }
+  .ticket .t-score .ft{font-size:17px;font-weight:700;color:var(--accent);}
+  .ticket .t-score .ht{font-size:10px;color:var(--text-muted);margin-top:2px;}
+  .ticket .t-del{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:16px;justify-self:end;}
+  .ticket .t-del:hover{color:var(--danger);}
+  .empty-state{text-align:center;padding:36px 20px;color:var(--text-muted);font-size:14px;}
+
+  /* H2H */
+  .h2h-picker{display:flex;align-items:center;gap:14px;margin-bottom:24px;flex-wrap:wrap;}
+  .autocomplete-wrap{position:relative;flex:1;min-width:160px;}
+  .autocomplete-wrap input{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:14px;outline:none;font-family:'Inter',sans-serif;}
+  .autocomplete-wrap input:focus{border-color:var(--accent);}
+  .autocomplete-list{
+    display:none;
+    position:absolute;
+    top:calc(100% + 4px);
+    left:0;right:0;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    max-height:220px;
+    overflow-y:auto;
+    z-index:10;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);
+  }
+  .autocomplete-list.open{display:block;}
+  .autocomplete-item{padding:9px 12px;font-size:13.5px;cursor:pointer;}
+  .autocomplete-item:hover, .autocomplete-item.active{background:var(--surface);color:var(--accent);}
+  .autocomplete-empty{padding:9px 12px;font-size:12.5px;color:var(--text-muted);}
+  .vs-tag{font-family:'Bebas Neue',sans-serif;color:var(--accent-2);font-size:18px;}
+  .btn-h2h{background:var(--accent);color:#0A0E13;border:none;border-radius:8px;padding:10px 20px;font-weight:700;font-size:14px;cursor:pointer;}
+
+  .matchup-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:20px;}
+  .matchup-heads{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+  .head-block{flex:1;text-align:center;}
+  .head-badge{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:18px;margin:0 auto 8px;}
+  .head-name{font-weight:700;font-size:15px;}
+  .head-wins{font-family:'Bebas Neue',sans-serif;font-size:36px;margin-top:4px;}
+  .matchup-vs{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--text-muted);padding:0 20px;}
+
+  .wdl-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin-bottom:8px;}
+  .wdl-legend{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-bottom:24px;}
+
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .stat-box{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+  .stat-box .label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:8px;}
+  .stat-row{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:13px;padding:3px 0;}
+  .stat-row b{color:var(--text);}
+
+  .goal-dist{margin-top:4px;}
+  .dist-row{display:grid;grid-template-columns:120px 1fr 110px;align-items:center;gap:12px;margin-top:10px;}
+  .dist-tag{font-size:12.5px;color:var(--text-muted);}
+  .dist-bar{height:8px;background:var(--surface-2);border-radius:5px;overflow:hidden;}
+  .dist-bar div{height:100%;background:var(--accent);border-radius:5px;transition:width .2s ease;}
+  .dist-val{font-family:'JetBrains Mono',monospace;font-size:12px;text-align:right;white-space:nowrap;}
+  .dist-val em{color:var(--text-muted);font-style:normal;}
+
+  .h2h-history h3{font-family:'Bebas Neue',sans-serif;font-size:16px;font-weight:400;color:var(--text-muted);margin:0 0 12px;letter-spacing:.5px;}
+
+  /* Prediksi */
+  .predict-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-left:3px solid var(--accent);
+    border-radius:10px;
+    padding:16px 18px;
+    margin-bottom:0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    cursor:pointer;
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .predict-card:hover{background:var(--surface-2);}
+  .predict-card.active{border-left-color:var(--accent-2);border-radius:10px 10px 0 0;}
+  .predict-detail{
+    display:none;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-top:none;
+    border-radius:0 0 10px 10px;
+    padding:16px;
+    margin-bottom:10px;
+  }
+  .predict-detail.open{display:block;}
+  .predict-detail .matchup-card, .predict-detail .card{margin-bottom:12px;}
+  .predict-detail .matchup-card:last-child, .predict-detail .card:last-child{margin-bottom:0;}
+  .predict-teams{font-size:14.5px;font-weight:700;}
+  .predict-teams .vs-small{color:var(--text-muted);font-weight:400;margin:0 6px;}
+  .predict-time{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-muted);margin-top:3px;}
+  .predict-stats{display:flex;align-items:center;gap:18px;}
+  .predict-split{display:flex;gap:16px;}
+  .predict-pct-box{text-align:center;min-width:70px;}
+  .predict-pct{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--accent);line-height:1;}
+  .predict-pct.alt{color:var(--accent-2);}
+  .predict-pct-label{font-size:10.5px;color:var(--text-muted);margin-top:4px;}
+  .predict-pct-label em{font-style:normal;font-family:'JetBrains Mono',monospace;}
+  .predict-meta{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-muted);text-align:right;}
+
+  /* Dominance */
+  .dominance-controls{display:flex;align-items:end;gap:14px;flex-wrap:wrap;}
+  .dominance-controls .field input{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:9px 10px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:14px;outline:none;}
+  .dominance-controls .field input:focus{border-color:var(--accent);}
+  .dominance-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-left:3px solid var(--accent-2);
+    border-radius:10px;
+    padding:16px 18px;
+    margin-bottom:0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .dominance-card:hover{background:var(--surface-2);}
+  .dominance-card.active{border-left-color:var(--accent);border-radius:10px 10px 0 0;}
+  .dominance-matchup{font-size:14.5px;}
+  .dominance-matchup .dom-winner{font-weight:700;color:var(--accent);}
+  .dominance-matchup .dom-loser{color:var(--text-muted);}
+  .dominance-record{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-muted);margin-top:3px;}
+  .dominance-pct{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--accent);}
+
+  /* Tabs - scrollable di layar sempit supaya tidak kepotong */
+  .tabs{
+    display:flex;gap:4px;margin-bottom:24px;border-bottom:1px solid var(--border);
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{white-space:nowrap;}
+
+  @media (max-width:640px){
+    .app{padding:16px 12px 48px;}
+    .brand h1{font-size:26px;}
+    .stats-chip{font-size:11.5px;padding:6px 10px;}
+
+    .tab{padding:10px 14px;font-size:13px;}
+
+    .backup-bar{flex-direction:column;align-items:stretch;padding:10px 12px;}
+    .backup-actions{justify-content:space-between;flex-wrap:wrap;}
+    .btn-backup{font-size:11.5px;padding:7px 10px;}
+    .backup-status{font-size:11px;}
+
+    .login-box{max-width:calc(100vw - 32px);padding:26px 20px;}
+
+    .card{padding:16px;}
+    .form-grid{grid-template-columns:1fr 1fr;}
+    .ticket{grid-template-columns:70px 1fr 55px 1fr 30px;padding:10px 12px;}
+    .ticket .t-team{font-size:12.5px;}
+    .matchup-heads{flex-direction:column;gap:14px;}
+    .matchup-vs{padding:0;}
+    .dist-row{grid-template-columns:90px 1fr 90px;gap:8px;}
+    .dist-tag{font-size:11px;}
+    .dist-val{font-size:11px;}
+
+    .h2h-picker{flex-direction:column;align-items:stretch;}
+    .vs-tag{text-align:center;}
+
+    .predict-card, .dominance-card{padding:14px;gap:10px;}
+    .predict-stats{width:100%;justify-content:space-between;}
+    .predict-split{gap:10px;}
+    .predict-pct-box{min-width:56px;}
+    .predict-pct{font-size:24px;}
+    .dominance-pct{font-size:26px;}
+    .dominance-matchup{font-size:13px;}
+
+    .dominance-controls{flex-direction:column;align-items:stretch;}
+    .dominance-controls .field{max-width:100% !important;}
+    .dominance-controls .btn-add{width:100%;}
+
+    #bulkInput, #predictInput, #dominanceTodayInput{min-height:130px;font-size:12px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>REKAP<span>LAGA</span></h1>
+    </div>
+    <form id="loginForm">
+      <div class="login-field">
+        <label>Email</label>
+        <input type="email" id="loginEmail" required autocomplete="username">
+      </div>
+      <div class="login-field">
+        <label>Password</label>
+        <input type="password" id="loginPassword" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn-login" id="loginBtn">Masuk</button>
+      <div class="login-error" id="loginError"></div>
+    </form>
+  </div>
+</div>
+
+<div class="app" id="mainApp" style="display:none;">
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>REKAP<span>LAGA</span></h1>
+    </div>
+    <div class="stats-chip">Total laga: <strong id="totalMatches">0</strong></div>
+  </div>
+
+  <div class="backup-bar">
+    <div class="backup-actions">
+      <div class="sync-indicator">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="backupStatus" class="backup-status">Menyambungkan ke cloud...</span>
+      </div>
+    </div>
+    <div class="backup-actions">
+      <button id="exportBtn" class="btn-backup btn-backup-outline">⬇ Export Backup</button>
+      <button id="importBtn" class="btn-backup btn-backup-outline">⬆ Import Backup</button>
+      <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+      <button id="logoutBtn" class="btn-logout">Keluar</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="matches">Semua Pertandingan</button>
+    <button class="tab" data-tab="h2h">Head to Head</button>
+    <button class="tab" data-tab="predict">Prediksi 3 Gol+</button>
+    <button class="tab" data-tab="dominance">Dominasi H2H</button>
+    <button class="tab" data-tab="dominance-today">Dominasi Hari Ini</button>
+  </div>
+
+  <!-- TAB: MATCHES -->
+  <section id="tab-matches" class="tab-panel active">
+    <div class="card">
+      <h2>Tempel Data Pertandingan</h2>
+      <div class="paste-hint">Copy langsung dari sumber, lalu tempel di sini. Laga dengan status "Ditinggalkan" otomatis dilewati.</div>
+      <textarea id="bulkInput" placeholder="08/06 00:00&#10;e-Poland&#10;e-Croatia&#10;1:0&#10;3:1"></textarea>
+      <div class="paste-actions">
+        <button id="bulkBtn" class="btn-add">Proses &amp; Simpan</button>
+        <span id="bulkStatus"></span>
+      </div>
+      <div class="form-hint">Skor FT dipakai untuk hitung menang / seri / kalah dan rata-rata gol. Data yang sama persis tetap ditambahkan (tidak difilter otomatis) — cek manual di daftar bawah kalau perlu.</div>
+      <datalist id="teamList"></datalist>
+    </div>
+
+    <div class="card">
+      <div class="list-header">
+        <h2 style="margin:0;">Riwayat Pertandingan</h2>
+        <input type="search" id="searchTeam" placeholder="Cari tim...">
+      </div>
+      <div id="matchList"></div>
+    </div>
+  </section>
+
+  <!-- TAB: H2H -->
+  <section id="tab-h2h" class="tab-panel">
+    <div class="card">
+      <div class="h2h-picker">
+        <div class="autocomplete-wrap">
+          <input type="text" id="teamA" placeholder="Ketik nama tim, mis. Chelsea" autocomplete="off">
+          <div class="autocomplete-list" id="teamA-list"></div>
+        </div>
+        <span class="vs-tag">VS</span>
+        <div class="autocomplete-wrap">
+          <input type="text" id="teamB" placeholder="Ketik nama tim, mis. Dortmund" autocomplete="off">
+          <div class="autocomplete-list" id="teamB-list"></div>
+        </div>
+        <button class="btn-h2h" id="h2hBtn">Tampilkan</button>
+      </div>
+    </div>
+    <div id="h2hResult"></div>
+  </section>
+
+  <!-- TAB: PREDIKSI -->
+  <section id="tab-predict" class="tab-panel">
+    <div class="card">
+      <h2>Tempel Daftar Pertandingan Mendatang</h2>
+      <div class="paste-hint">Tempel daftar laga yang belum dimainkan (format sama seperti sumber, skor boleh "--:--"). Hanya pertandingan dengan minimal 3 pertemuan H2H dan &gt;60% laga berakhir 3 gol+ yang akan ditampilkan.</div>
+      <textarea id="predictInput" placeholder="08/07 05:00&#10;e-Manchester United&#10;e-Valencia&#10;--:--&#10;--:--"></textarea>
+      <div class="paste-actions">
+        <button id="predictBtn" class="btn-add">Cek Prediksi</button>
+        <span id="predictStatus"></span>
+      </div>
+    </div>
+    <div id="predictResult"></div>
+  </section>
+
+  <!-- TAB: DOMINASI -->
+  <section id="tab-dominance" class="tab-panel">
+    <div class="card">
+      <h2>Cari Pertemuan Dominan</h2>
+      <div class="paste-hint">Scan semua pasangan tim di data kamu (minimal 5x pertemuan), tampilkan yang salah satu timnya menang dominan sesuai ambang batas di bawah.</div>
+      <div class="dominance-controls">
+        <div class="field" style="max-width:140px;">
+          <label>Ambang Menang (%)</label>
+          <input type="number" id="dominanceThreshold" value="70" min="1" max="100" step="1">
+        </div>
+        <button id="dominanceBtn" class="btn-add">Cari Dominasi</button>
+        <span id="dominanceStatus"></span>
+      </div>
+    </div>
+    <div id="dominanceResult"></div>
+  </section>
+
+  <!-- TAB: DOMINASI HARI INI -->
+  <section id="tab-dominance-today" class="tab-panel">
+    <div class="card">
+      <h2>Cek Dominasi Pertandingan Mendatang</h2>
+      <div class="paste-hint">Tempel daftar laga yang akan main (format sama seperti tab Prediksi). Pakai ambang batas & minimal pertemuan yang sama dari tab Dominasi H2H (<span id="todayThresholdLabel">70</span>%, min. <span id="todayMinMeetingsLabel">5</span>x pertemuan).</div>
+      <textarea id="dominanceTodayInput" placeholder="08/07 05:00&#10;e-Manchester United&#10;e-Valencia&#10;--:--&#10;--:--"></textarea>
+      <div class="paste-actions">
+        <button id="dominanceTodayBtn" class="btn-add">Cek Dominasi</button>
+        <span id="dominanceTodayStatus"></span>
+      </div>
+    </div>
+    <div id="dominanceTodayResult"></div>
+  </section>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import {
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+import {
+  getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAB8ykZQjAbGZY8DGEzXseANasG8muIOMI",
+  authDomain: "dashboardsedekah.firebaseapp.com",
+  projectId: "dashboardsedekah",
+  storageBucket: "dashboardsedekah.firebasestorage.app",
+  messagingSenderId: "352533219299",
+  appId: "1:352533219299:web:c28569000214095c8742d6",
+  measurementId: "G-JR6CSKW465"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+
+let unsubscribeMatches = null;
+
+function matchesCollection(){
+  return collection(db, 'users', auth.currentUser.uid, 'rekap_laga_matches');
+}
+
+onAuthStateChanged(auth, (user) => {
+  if(user){
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    subscribeToMatches();
+  } else {
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('mainApp').style.display = 'none';
+    if(unsubscribeMatches){ unsubscribeMatches(); unsubscribeMatches = null; }
+  }
+});
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const btn = document.getElementById('loginBtn');
+  const errEl = document.getElementById('loginError');
+  errEl.textContent = '';
+  btn.disabled = true;
+  btn.textContent = 'Memproses...';
+  try{
+    await signInWithEmailAndPassword(auth, email, password);
+  }catch(err){
+    errEl.textContent = 'Email atau password salah.';
+    console.error(err);
+  }
+  btn.disabled = false;
+  btn.textContent = 'Masuk';
+});
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  signOut(auth);
+});
+
+function subscribeToMatches(){
+  const statusEl = document.getElementById('backupStatus');
+  const dotEl = document.getElementById('syncDot');
+  statusEl.textContent = 'Menyambungkan ke cloud...';
+  dotEl.classList.add('syncing');
+
+  unsubscribeMatches = onSnapshot(matchesCollection(), (snapshot) => {
+    matches = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAll();
+    dotEl.classList.remove('syncing');
+    statusEl.textContent = `${matches.length} laga tersinkron ke cloud.`;
+  }, (err) => {
+    console.error('Firestore sync error:', err);
+    dotEl.classList.remove('syncing');
+    statusEl.textContent = 'Gagal sinkron ke cloud. Cek koneksi internet.';
+  });
+}
+
+async function saveMatchesBatch(newMatches){
+  const batch = writeBatch(db);
+  newMatches.forEach(m => {
+    const ref = doc(matchesCollection(), m.id);
+    batch.set(ref, m);
+  });
+  await batch.commit();
+}
+
+async function deleteMatchRemote(id){
+  await deleteDoc(doc(matchesCollection(), id));
+}
+
+let matches = [];
+
+function uid(){
+  return 'm' + Date.now() + Math.random().toString(16).slice(2,7);
+}
+
+function uniqueTeams(){
+  const set = new Set();
+  matches.forEach(m => { set.add(m.home); set.add(m.away); });
+  return Array.from(set).sort((a,b)=>a.localeCompare(b));
+}
+
+function badgeColor(name){
+  let hash = 0;
+  for(let i=0;i<name.length;i++){ hash = name.charCodeAt(i) + ((hash<<5)-hash); }
+  const hue = Math.abs(hash) % 360;
+  return `hsl(${hue},55%,42%)`;
+}
+
+function initials(name){
+  const clean = name.replace(/^e-/i,'');
+  return clean.slice(0,2).toUpperCase();
+}
+
+function renderAll(){
+  document.getElementById('totalMatches').textContent = matches.length;
+  renderTeamList();
+  renderMatchTable();
+  renderH2HSelectors();
+}
+
+function renderTeamList(){
+  const dl = document.getElementById('teamList');
+  dl.innerHTML = uniqueTeams().map(t => `<option value="${escapeHtml(t)}">`).join('');
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderMatchTable(filter){
+  const wrap = document.getElementById('matchList');
+  const q = (filter || document.getElementById('searchTeam').value || '').trim().toLowerCase();
+  let list = matches.slice().sort((a,b) => (b.sortKey||0) - (a.sortKey||0));
+  if(q){
+    list = list.filter(m => m.home.toLowerCase().includes(q) || m.away.toLowerCase().includes(q));
+  }
+  if(list.length === 0){
+    wrap.innerHTML = `<div class="empty-state">Belum ada pertandingan${q ? ' yang cocok' : ''}. Tambahkan lewat form di atas.</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(m => `
+    <div class="ticket">
+      <div class="t-time">${escapeHtml(m.date)}</div>
+      <div class="t-team home">${escapeHtml(m.home)}</div>
+      <div class="t-score">
+        <div class="ft">${m.ftHome}:${m.ftAway}</div>
+        <div class="ht">HT ${m.htHome}:${m.htAway}</div>
+      </div>
+      <div class="t-team">${escapeHtml(m.away)}</div>
+      <button class="t-del" title="Hapus" data-id="${m.id}">×</button>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('.t-del').forEach(btn => {
+    btn.addEventListener('click', () => deleteMatch(btn.dataset.id));
+  });
+}
+
+async function deleteMatch(id){
+  if(!confirm('Hapus pertandingan ini?')) return;
+  try{
+    await deleteMatchRemote(id);
+    // Tidak perlu update state manual — onSnapshot otomatis re-render
+  }catch(err){
+    console.error(err);
+    alert('Gagal menghapus data. Cek koneksi internet.');
+  }
+}
+
+function setupAutocomplete(inputId, listId){
+  const input = document.getElementById(inputId);
+  const list = document.getElementById(listId);
+
+  function renderSuggestions(){
+    const q = input.value.trim().toLowerCase();
+    const teams = uniqueTeams();
+    const matches = q
+      ? teams.filter(t => t.toLowerCase().includes(q))
+      : teams;
+
+    if(matches.length === 0){
+      list.innerHTML = `<div class="autocomplete-empty">Tidak ada tim yang cocok</div>`;
+    } else {
+      list.innerHTML = matches.map(t =>
+        `<div class="autocomplete-item">${escapeHtml(t)}</div>`
+      ).join('');
+      list.querySelectorAll('.autocomplete-item').forEach(item => {
+        item.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          input.value = item.textContent;
+          list.classList.remove('open');
+        });
+      });
+    }
+    list.classList.add('open');
+  }
+
+  input.addEventListener('focus', renderSuggestions);
+  input.addEventListener('input', renderSuggestions);
+  input.addEventListener('blur', () => {
+    setTimeout(() => list.classList.remove('open'), 100);
+  });
+}
+
+function renderH2HSelectors(){
+  // dipanggil ulang tiap kali data berubah, tidak perlu isi ulang input yang sedang diketik user
+}
+
+function computeH2H(teamA, teamB){
+  const games = matches.filter(m =>
+    (m.home === teamA && m.away === teamB) || (m.home === teamB && m.away === teamA)
+  ).sort((a,b) => (b.sortKey||0) - (a.sortKey||0));
+
+  let winsA=0, winsB=0, draws=0, goalsA=0, goalsB=0;
+  let under3=0, exactly3=0, fourPlus=0;
+  let margin1=0, margin2=0, margin3plus=0;
+  games.forEach(m => {
+    const aScore = m.home === teamA ? m.ftHome : m.ftAway;
+    const bScore = m.home === teamB ? m.ftHome : m.ftAway;
+    goalsA += aScore; goalsB += bScore;
+    if(aScore > bScore) winsA++;
+    else if(bScore > aScore) winsB++;
+    else draws++;
+
+    const totalGoals = aScore + bScore;
+    if(totalGoals < 3) under3++;
+    else if(totalGoals === 3) exactly3++;
+    else fourPlus++;
+
+    const margin = Math.abs(aScore - bScore);
+    if(margin === 1) margin1++;
+    else if(margin === 2) margin2++;
+    else if(margin >= 3) margin3plus++;
+  });
+  const total = games.length;
+  return {
+    games, winsA, winsB, draws, goalsA, goalsB,
+    avgA: total ? (goalsA/total) : 0,
+    avgB: total ? (goalsB/total) : 0,
+    under3, exactly3, fourPlus,
+    pctUnder3: total ? (under3/total*100) : 0,
+    pctExactly3: total ? (exactly3/total*100) : 0,
+    pctFourPlus: total ? (fourPlus/total*100) : 0,
+    margin1, margin2, margin3plus,
+    pctMargin1: total ? (margin1/total*100) : 0,
+    pctMargin2: total ? (margin2/total*100) : 0,
+    pctMargin3plus: total ? (margin3plus/total*100) : 0,
+    pctDraws: total ? (draws/total*100) : 0,
+    total
+  };
+}
+
+function buildH2HHtml(teamA, teamB, mode){
+  mode = mode || 'goals';
+  if(!teamA || !teamB){
+    return `<div class="card"><div class="empty-state">Tambahkan minimal 2 tim di riwayat pertandingan dulu.</div></div>`;
+  }
+  if(teamA === teamB){
+    return `<div class="card"><div class="empty-state">Pilih dua tim yang berbeda.</div></div>`;
+  }
+
+  const r = computeH2H(teamA, teamB);
+
+  if(r.total === 0){
+    return `<div class="card"><div class="empty-state">${escapeHtml(teamA)} dan ${escapeHtml(teamB)} belum pernah bertemu.</div></div>`;
+  }
+
+  const pctA = (r.winsA/r.total)*100;
+  const pctD = (r.draws/r.total)*100;
+  const pctB = (r.winsB/r.total)*100;
+
+  const distHtml = mode === 'margin' ? `
+      <div class="goal-dist">
+        <div class="label" style="margin-top:20px;">Distribusi Selisih Kemenangan</div>
+        <div class="dist-row">
+          <span class="dist-tag">Menang selisih 1 gol</span>
+          <div class="dist-bar"><div style="width:${r.pctMargin1}%"></div></div>
+          <span class="dist-val">${r.pctMargin1.toFixed(0)}% <em>(${r.margin1}/${r.total})</em></span>
+        </div>
+        <div class="dist-row">
+          <span class="dist-tag">Menang selisih 2 gol</span>
+          <div class="dist-bar"><div style="width:${r.pctMargin2}%;background:var(--accent-2);"></div></div>
+          <span class="dist-val">${r.pctMargin2.toFixed(0)}% <em>(${r.margin2}/${r.total})</em></span>
+        </div>
+        <div class="dist-row">
+          <span class="dist-tag">Menang selisih 3 gol+</span>
+          <div class="dist-bar"><div style="width:${r.pctMargin3plus}%;background:var(--danger);"></div></div>
+          <span class="dist-val">${r.pctMargin3plus.toFixed(0)}% <em>(${r.margin3plus}/${r.total})</em></span>
+        </div>
+        <div class="dist-row">
+          <span class="dist-tag">Seri</span>
+          <div class="dist-bar"><div style="width:${r.pctDraws}%;background:var(--draw);"></div></div>
+          <span class="dist-val">${r.pctDraws.toFixed(0)}% <em>(${r.draws}/${r.total})</em></span>
+        </div>
+      </div>
+  ` : `
+      <div class="goal-dist">
+        <div class="label" style="margin-top:20px;">Distribusi Total Gol per Laga (FT)</div>
+        <div class="dist-row">
+          <span class="dist-tag">Di bawah 3 gol</span>
+          <div class="dist-bar"><div style="width:${r.pctUnder3}%"></div></div>
+          <span class="dist-val">${r.pctUnder3.toFixed(0)}% <em>(${r.under3}/${r.total})</em></span>
+        </div>
+        <div class="dist-row">
+          <span class="dist-tag">Tepat 3 gol</span>
+          <div class="dist-bar"><div style="width:${r.pctExactly3}%;background:var(--accent-2);"></div></div>
+          <span class="dist-val">${r.pctExactly3.toFixed(0)}% <em>(${r.exactly3}/${r.total})</em></span>
+        </div>
+        <div class="dist-row">
+          <span class="dist-tag">4 gol atau lebih</span>
+          <div class="dist-bar"><div style="width:${r.pctFourPlus}%;background:var(--danger);"></div></div>
+          <span class="dist-val">${r.pctFourPlus.toFixed(0)}% <em>(${r.fourPlus}/${r.total})</em></span>
+        </div>
+      </div>
+  `;
+
+  return `
+    <div class="matchup-card">
+      <div class="matchup-heads">
+        <div class="head-block">
+          <div class="head-badge" style="background:${badgeColor(teamA)}">${initials(teamA)}</div>
+          <div class="head-name">${escapeHtml(teamA)}</div>
+          <div class="head-wins" style="color:var(--accent)">${r.winsA}</div>
+        </div>
+        <div class="matchup-vs">VS<br><span style="font-size:12px;color:var(--text-muted)">${r.total} laga</span></div>
+        <div class="head-block">
+          <div class="head-badge" style="background:${badgeColor(teamB)}">${initials(teamB)}</div>
+          <div class="head-name">${escapeHtml(teamB)}</div>
+          <div class="head-wins" style="color:var(--accent-2)">${r.winsB}</div>
+        </div>
+      </div>
+
+      <div class="wdl-bar">
+        <div style="width:${pctA}%;background:var(--accent)"></div>
+        <div style="width:${pctD}%;background:var(--draw)"></div>
+        <div style="width:${pctB}%;background:var(--accent-2)"></div>
+      </div>
+      <div class="wdl-legend">
+        <span>Menang ${escapeHtml(teamA)}: ${r.winsA}</span>
+        <span>Seri: ${r.draws}</span>
+        <span>Menang ${escapeHtml(teamB)}: ${r.winsB}</span>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="label">${escapeHtml(teamA)}</div>
+          <div class="stat-row"><span>Total gol</span><b>${r.goalsA}</b></div>
+          <div class="stat-row"><span>Rata-rata gol / laga</span><b>${r.avgA.toFixed(2)}</b></div>
+        </div>
+        <div class="stat-box">
+          <div class="label">${escapeHtml(teamB)}</div>
+          <div class="stat-row"><span>Total gol</span><b>${r.goalsB}</b></div>
+          <div class="stat-row"><span>Rata-rata gol / laga</span><b>${r.avgB.toFixed(2)}</b></div>
+        </div>
+      </div>
+
+      ${distHtml}
+    </div>
+
+    <div class="card h2h-history">
+      <h3>Riwayat Pertemuan</h3>
+      ${r.games.map(m => `
+        <div class="ticket">
+          <div class="t-time">${escapeHtml(m.date)}</div>
+          <div class="t-team home">${escapeHtml(m.home)}</div>
+          <div class="t-score">
+            <div class="ft">${m.ftHome}:${m.ftAway}</div>
+            <div class="ht">HT ${m.htHome}:${m.htAway}</div>
+          </div>
+          <div class="t-team">${escapeHtml(m.away)}</div>
+          <div></div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderH2HResult(){
+  const teamA = document.getElementById('teamA').value;
+  const teamB = document.getElementById('teamB').value;
+  document.getElementById('h2hResult').innerHTML = buildH2HHtml(teamA, teamB);
+}
+
+function parseSortKey(dateStr){
+  // format contoh: "08/06 00:00" -> gunakan sebagai string urut, plus timestamp fallback
+  const m = dateStr.match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/);
+  if(!m) return Date.now();
+  const [, dd, mm, hh, min] = m;
+  return Number(mm)*1e8 + Number(dd)*1e6 + Number(hh)*1e4 + Number(min)*1e2;
+}
+
+// Events
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    if(tab.dataset.tab === 'h2h') renderH2HResult();
+  });
+});
+
+function parseScore(str){
+  const m = str.trim().match(/^(\d+)\s*:\s*(\d+)$/);
+  if(!m) return null;
+  return { h: Number(m[1]), a: Number(m[2]) };
+}
+
+const DATE_PATTERN = /^\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}$/;
+
+function parseBulk(raw){
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  const parsed = [];
+  const errors = [];
+
+  const startIdx = [];
+  lines.forEach((l, i) => { if(DATE_PATTERN.test(l)) startIdx.push(i); });
+
+  if(startIdx.length === 0){
+    errors.push('Tidak ada baris tanggal yang dikenali (format: dd/mm hh:mm).');
+    return { parsed, errors };
+  }
+
+  for(let b = 0; b < startIdx.length; b++){
+    const start = startIdx[b];
+    const end = (b + 1 < startIdx.length) ? startIdx[b + 1] : lines.length;
+    const block = lines.slice(start, end);
+
+    const date = block[0];
+    const home = block[1];
+    const away = block[2];
+    const rest = block.slice(3);
+
+    if(!home || !away){
+      errors.push(`Blok "${date}" tidak lengkap (tim tidak ditemukan).`);
+      continue;
+    }
+
+    const isAbandoned = rest.some(l => /ditinggalkan/i.test(l));
+    if(isAbandoned){
+      continue; // skip diam-diam, laga ditinggalkan tidak disimpan
+    }
+
+    const scoreLines = rest.filter(l => parseScore(l));
+    if(scoreLines.length < 2){
+      errors.push(`Skor tidak lengkap di blok "${date} — ${home} vs ${away}".`);
+      continue;
+    }
+
+    const ht = parseScore(scoreLines[0]);
+    const ft = parseScore(scoreLines[scoreLines.length - 1]);
+
+    parsed.push({
+      id: uid(), date, home, away,
+      htHome: ht.h, htAway: ht.a, ftHome: ft.h, ftAway: ft.a,
+      sortKey: parseSortKey(date)
+    });
+  }
+  return { parsed, errors };
+}
+
+document.getElementById('bulkBtn').addEventListener('click', async () => {
+  const raw = document.getElementById('bulkInput').value;
+  const statusEl = document.getElementById('bulkStatus');
+  if(!raw.trim()){
+    statusEl.textContent = 'Belum ada data yang ditempel.';
+    statusEl.className = 'err';
+    return;
+  }
+
+  const { parsed, errors } = parseBulk(raw);
+
+  if(parsed.length > 0){
+    statusEl.textContent = 'Menyimpan ke cloud...';
+    statusEl.className = '';
+    try{
+      await saveMatchesBatch(parsed);
+      document.getElementById('bulkInput').value = '';
+    }catch(err){
+      console.error(err);
+      statusEl.textContent = 'Gagal menyimpan ke cloud. Cek koneksi internet.';
+      statusEl.className = 'err';
+      return;
+    }
+  }
+
+  if(errors.length > 0){
+    statusEl.textContent = `${parsed.length} laga tersimpan, ${errors.length} grup gagal dibaca — cek format & tempel ulang bagian itu.`;
+    statusEl.className = 'err';
+    console.warn('Gagal parsing:', errors);
+  } else {
+    statusEl.textContent = `${parsed.length} laga berhasil ditambahkan.`;
+    statusEl.className = 'ok';
+  }
+});
+
+document.getElementById('searchTeam').addEventListener('input', (e) => {
+  renderMatchTable(e.target.value);
+});
+
+const MIN_MEETINGS = 3;
+const PREDICT_THRESHOLD_PCT = 60;
+
+function parseFixtures(raw){
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  const fixtures = [];
+  const startIdx = [];
+  lines.forEach((l, i) => { if(DATE_PATTERN.test(l)) startIdx.push(i); });
+
+  for(let b = 0; b < startIdx.length; b++){
+    const start = startIdx[b];
+    const end = (b + 1 < startIdx.length) ? startIdx[b + 1] : lines.length;
+    const block = lines.slice(start, end);
+    const date = block[0];
+    const home = block[1];
+    const away = block[2];
+    if(home && away){
+      fixtures.push({ date, home, away });
+    }
+  }
+  return fixtures;
+}
+
+document.getElementById('predictBtn').addEventListener('click', () => {
+  const raw = document.getElementById('predictInput').value;
+  const statusEl = document.getElementById('predictStatus');
+  const resultEl = document.getElementById('predictResult');
+
+  if(!raw.trim()){
+    statusEl.textContent = 'Belum ada data yang ditempel.';
+    statusEl.className = 'err';
+    resultEl.innerHTML = '';
+    return;
+  }
+
+  const fixtures = parseFixtures(raw);
+  if(fixtures.length === 0){
+    statusEl.textContent = 'Tidak ada baris tanggal yang dikenali di data ini.';
+    statusEl.className = 'err';
+    resultEl.innerHTML = '';
+    return;
+  }
+
+  const candidates = [];
+  fixtures.forEach(fx => {
+    const r = computeH2H(fx.home, fx.away);
+    if(r.total < MIN_MEETINGS) return;
+    const pctAtLeast3 = ((r.exactly3 + r.fourPlus) / r.total) * 100; // 3 gol atau lebih (kumulatif)
+    const pctAtLeast4 = (r.fourPlus / r.total) * 100; // 4 gol atau lebih (kumulatif)
+    if(pctAtLeast3 <= PREDICT_THRESHOLD_PCT) return;
+    candidates.push({ ...fx, pctAtLeast3, pctAtLeast4, r });
+  });
+
+  // Utamakan pertandingan dengan persentase 4 gol+ paling tinggi di urutan atas
+  candidates.sort((a, b) => b.pctAtLeast4 - a.pctAtLeast4 || b.pctAtLeast3 - a.pctAtLeast3);
+
+  statusEl.textContent = `${fixtures.length} laga diperiksa, ${candidates.length} laga memenuhi kriteria.`;
+  statusEl.className = 'ok';
+
+  if(candidates.length === 0){
+    resultEl.innerHTML = `<div class="card"><div class="empty-state">Tidak ada pertandingan yang memenuhi kriteria (minimal ${MIN_MEETINGS} pertemuan H2H, lebih dari ${PREDICT_THRESHOLD_PCT}% berakhir 3 gol+).</div></div>`;
+    return;
+  }
+
+  resultEl.innerHTML = candidates.map((c, idx) => `
+    <div class="predict-card" data-idx="${idx}">
+      <div>
+        <div class="predict-teams">${escapeHtml(c.home)}<span class="vs-small">vs</span>${escapeHtml(c.away)}</div>
+        <div class="predict-time">${escapeHtml(c.date)}</div>
+      </div>
+      <div class="predict-stats">
+        <div class="predict-meta">H2H: ${c.r.total} laga</div>
+        <div class="predict-split">
+          <div class="predict-pct-box">
+            <div class="predict-pct">${c.pctAtLeast3.toFixed(0)}%</div>
+            <div class="predict-pct-label">3 gol+ <em>(${c.r.exactly3 + c.r.fourPlus}/${c.r.total})</em></div>
+          </div>
+          <div class="predict-pct-box">
+            <div class="predict-pct alt">${c.pctAtLeast4.toFixed(0)}%</div>
+            <div class="predict-pct-label">4 gol+ <em>(${c.r.fourPlus}/${c.r.total})</em></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="predict-detail" id="predict-detail-${idx}"></div>
+  `).join('');
+
+  candidates.forEach((c, idx) => {
+    const cardEl = resultEl.querySelector(`.predict-card[data-idx="${idx}"]`);
+    const detailEl = document.getElementById(`predict-detail-${idx}`);
+    cardEl.addEventListener('click', () => {
+      const isOpen = detailEl.classList.contains('open');
+      if(isOpen){
+        detailEl.classList.remove('open');
+        detailEl.innerHTML = '';
+        cardEl.classList.remove('active');
+      } else {
+        detailEl.innerHTML = buildH2HHtml(c.home, c.away);
+        detailEl.classList.add('open');
+        cardEl.classList.add('active');
+      }
+    });
+  });
+});
+
+const DOMINANCE_MIN_MEETINGS = 5;
+
+document.getElementById('dominanceBtn').addEventListener('click', () => {
+  const threshold = Number(document.getElementById('dominanceThreshold').value);
+  const statusEl = document.getElementById('dominanceStatus');
+  const resultEl = document.getElementById('dominanceResult');
+
+  if(!threshold || threshold < 1 || threshold > 100){
+    statusEl.textContent = 'Masukkan ambang batas persen yang valid (1-100).';
+    statusEl.className = 'err';
+    resultEl.innerHTML = '';
+    return;
+  }
+
+  const teams = uniqueTeams();
+  if(teams.length < 2){
+    statusEl.textContent = 'Data tim belum cukup untuk di-scan.';
+    statusEl.className = 'err';
+    resultEl.innerHTML = '';
+    return;
+  }
+
+  const found = [];
+  for(let i = 0; i < teams.length; i++){
+    for(let j = i + 1; j < teams.length; j++){
+      const teamA = teams[i], teamB = teams[j];
+      const r = computeH2H(teamA, teamB);
+      if(r.total < DOMINANCE_MIN_MEETINGS) continue;
+
+      const pctA = (r.winsA / r.total) * 100;
+      const pctB = (r.winsB / r.total) * 100;
+
+      if(pctA >= threshold || pctB >= threshold){
+        const winner = pctA >= pctB ? teamA : teamB;
+        const loser = pctA >= pctB ? teamB : teamA;
+        const winnerWins = pctA >= pctB ? r.winsA : r.winsB;
+        const winnerPct = pctA >= pctB ? pctA : pctB;
+        found.push({ teamA, teamB, winner, loser, winnerWins, winnerPct, total: r.total });
+      }
+    }
+  }
+
+  found.sort((a, b) => b.winnerPct - a.winnerPct);
+
+  statusEl.textContent = `${teams.length} tim di-scan, ${found.length} pertemuan dominan ditemukan.`;
+  statusEl.className = 'ok';
+
+  if(found.length === 0){
+    resultEl.innerHTML = `<div class="card"><div class="empty-state">Tidak ada pasangan tim yang memenuhi kriteria (minimal ${DOMINANCE_MIN_MEETINGS}x pertemuan, kemenangan ≥ ${threshold}%).</div></div>`;
+    return;
+  }
+
+  resultEl.innerHTML = found.map((f, idx) => `
+    <div class="dominance-card" data-idx="${idx}">
+      <div>
+        <div class="dominance-matchup">
+          <span class="dom-winner">${escapeHtml(f.winner)}</span>
+          <span style="color:var(--text-muted);margin:0 6px;">vs</span>
+          <span class="dom-loser">${escapeHtml(f.loser)}</span>
+        </div>
+        <div class="dominance-record">${f.winnerWins} menang dari ${f.total} pertemuan</div>
+      </div>
+      <div class="dominance-pct">${f.winnerPct.toFixed(0)}%</div>
+    </div>
+    <div class="predict-detail" id="dominance-detail-${idx}"></div>
+  `).join('');
+
+  found.forEach((f, idx) => {
+    const cardEl = resultEl.querySelector(`.dominance-card[data-idx="${idx}"]`);
+    const detailEl = document.getElementById(`dominance-detail-${idx}`);
+    cardEl.addEventListener('click', () => {
+      const isOpen = detailEl.classList.contains('open');
+      if(isOpen){
+        detailEl.classList.remove('open');
+        detailEl.innerHTML = '';
+        cardEl.classList.remove('active');
+      } else {
+        detailEl.innerHTML = buildH2HHtml(f.teamA, f.teamB, 'margin');
+        detailEl.classList.add('open');
+        cardEl.classList.add('active');
+      }
+    });
+  });
+});
+
+document.getElementById('dominanceTodayBtn').addEventListener('click', () => {
+  const raw = document.getElementById('dominanceTodayInput').value;
+  const statusEl = document.getElementById('dominanceTodayStatus');
+  const resultEl = document.getElementById('dominanceTodayResult');
+  const threshold = Number(document.getElementById('dominanceThreshold').value) || 70;
+
+  if(!raw.trim()){
+    statusEl.textContent = 'Belum ada data yang ditempel.';
+    statusEl.className = 'err';
+    resultEl.innerHTML = '';
+    return;
+  }
+
+  const fixtures = parseFixtures(raw);
+  if(fixtures.length === 0){
+    statusEl.textContent = 'Tidak ada baris tanggal yang dikenali di data ini.';
+    statusEl.className = 'err';
+    resultEl.innerHTML = '';
+    return;
+  }
+
+  const found = [];
+  fixtures.forEach(fx => {
+    const r = computeH2H(fx.home, fx.away);
+    if(r.total < DOMINANCE_MIN_MEETINGS) return;
+
+    const pctA = (r.winsA / r.total) * 100;
+    const pctB = (r.winsB / r.total) * 100;
+    if(pctA < threshold && pctB < threshold) return;
+
+    const winner = pctA >= pctB ? fx.home : fx.away;
+    const loser = pctA >= pctB ? fx.away : fx.home;
+    const winnerWins = pctA >= pctB ? r.winsA : r.winsB;
+    const winnerPct = pctA >= pctB ? pctA : pctB;
+
+    found.push({ ...fx, teamA: fx.home, teamB: fx.away, winner, loser, winnerWins, winnerPct, total: r.total });
+  });
+
+  found.sort((a, b) => b.winnerPct - a.winnerPct);
+
+  statusEl.textContent = `${fixtures.length} laga diperiksa, ${found.length} laga dengan dominasi ditemukan.`;
+  statusEl.className = 'ok';
+
+  if(found.length === 0){
+    resultEl.innerHTML = `<div class="card"><div class="empty-state">Tidak ada pertandingan yang memenuhi kriteria (minimal ${DOMINANCE_MIN_MEETINGS}x pertemuan, kemenangan ≥ ${threshold}%).</div></div>`;
+    return;
+  }
+
+  resultEl.innerHTML = found.map((f, idx) => `
+    <div class="dominance-card" data-idx="${idx}">
+      <div>
+        <div class="dominance-matchup">
+          <span class="dom-winner">${escapeHtml(f.winner)}</span>
+          <span style="color:var(--text-muted);margin:0 6px;">vs</span>
+          <span class="dom-loser">${escapeHtml(f.loser)}</span>
+        </div>
+        <div class="predict-time">${escapeHtml(f.date)}</div>
+        <div class="dominance-record">${f.winnerWins} menang dari ${f.total} pertemuan</div>
+      </div>
+      <div class="dominance-pct">${f.winnerPct.toFixed(0)}%</div>
+    </div>
+    <div class="predict-detail" id="dominance-today-detail-${idx}"></div>
+  `).join('');
+
+  found.forEach((f, idx) => {
+    const cardEl = resultEl.querySelector(`.dominance-card[data-idx="${idx}"]`);
+    const detailEl = document.getElementById(`dominance-today-detail-${idx}`);
+    cardEl.addEventListener('click', () => {
+      const isOpen = detailEl.classList.contains('open');
+      if(isOpen){
+        detailEl.classList.remove('open');
+        detailEl.innerHTML = '';
+        cardEl.classList.remove('active');
+      } else {
+        detailEl.innerHTML = buildH2HHtml(f.teamA, f.teamB, 'margin');
+        detailEl.classList.add('open');
+        cardEl.classList.add('active');
+      }
+    });
+  });
+});
+
+document.getElementById('h2hBtn').addEventListener('click', renderH2HResult);
+
+setupAutocomplete('teamA', 'teamA-list');
+setupAutocomplete('teamB', 'teamB-list');
+
+// Sinkronkan label ambang batas di tab Dominasi Hari Ini dengan input di tab Dominasi H2H
+document.getElementById('dominanceThreshold').addEventListener('input', (e) => {
+  document.getElementById('todayThresholdLabel').textContent = e.target.value || '70';
+});
+document.getElementById('todayMinMeetingsLabel').textContent = DOMINANCE_MIN_MEETINGS;
+
+// Export backup ke file .json (cadangan manual, data utama tetap di cloud)
+document.getElementById('exportBtn').addEventListener('click', () => {
+  if(matches.length === 0){
+    alert('Belum ada data untuk di-export.');
+    return;
+  }
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    matches: matches
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `rekap-laga-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+// Muat backup dari file .json -> ditulis ke Firestore
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importFile').click();
+});
+
+document.getElementById('importFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async (evt) => {
+    try{
+      const data = JSON.parse(evt.target.result);
+      const incoming = Array.isArray(data) ? data : (Array.isArray(data.matches) ? data.matches : null);
+      if(!incoming){
+        alert('File backup tidak valid.');
+        return;
+      }
+      const normalized = incoming.map(m => ({
+        id: m.id || uid(),
+        date: m.date, home: m.home, away: m.away,
+        htHome: m.htHome, htAway: m.htAway,
+        ftHome: m.ftHome, ftAway: m.ftAway,
+        sortKey: m.sortKey || parseSortKey(m.date)
+      }));
+      await saveMatchesBatch(normalized);
+      alert(`${normalized.length} laga berhasil dimuat dari backup ke cloud.`);
+    }catch(err){
+      alert('Gagal membaca/menyimpan file backup. Pastikan file .json yang benar dan koneksi internet stabil.');
+      console.error(err);
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+</script>
+</body>
+</html>
