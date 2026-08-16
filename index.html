@@ -401,6 +401,7 @@
     <button class="tab active" data-tab="matches">Semua Pertandingan</button>
     <button class="tab" data-tab="h2h">Head to Head</button>
     <button class="tab" data-tab="predict">Prediksi 3 Gol+</button>
+    <button class="tab" data-tab="predict-ht">Prediksi 2 Gol+ HT</button>
     <button class="tab" data-tab="dominance">Dominasi H2H</button>
     <button class="tab" data-tab="dominance-today">Dominasi Hari Ini</button>
   </div>
@@ -459,6 +460,26 @@
       </div>
     </div>
     <div id="predictResult"></div>
+  </section>
+
+  <!-- TAB: PREDIKSI HT -->
+  <section id="tab-predict-ht" class="tab-panel">
+    <div class="card">
+      <h2>Tempel Daftar Pertandingan Mendatang (Babak 1)</h2>
+      <div class="paste-hint">Tempel daftar laga yang belum dimainkan (format sama seperti tab Prediksi 3 Gol+). Minimal 5 pertemuan H2H, dan persentase laga dengan gol babak 1 (HT) 2 gol atau lebih harus di atas ambang batas di bawah.</div>
+      <div class="dominance-controls">
+        <div class="field" style="max-width:140px;">
+          <label>Ambang Batas (%)</label>
+          <input type="number" id="predictHtThreshold" value="60" min="1" max="100" step="1">
+        </div>
+      </div>
+      <textarea id="predictHtInput" placeholder="08/07 05:00&#10;e-Manchester United&#10;e-Valencia&#10;--:--&#10;--:--" style="margin-top:12px;"></textarea>
+      <div class="paste-actions">
+        <button id="predictHtBtn" class="btn-add">Cek Prediksi</button>
+        <span id="predictHtStatus"></span>
+      </div>
+    </div>
+    <div id="predictHtResult"></div>
   </section>
 
   <!-- TAB: DOMINASI -->
@@ -714,6 +735,7 @@ function computeH2H(teamA, teamB){
   let winsA=0, winsB=0, draws=0, goalsA=0, goalsB=0;
   let under3=0, exactly3=0, fourPlus=0;
   let margin1=0, margin2=0, margin3plus=0;
+  let htUnder2=0, htAtLeast2=0;
   games.forEach(m => {
     const aScore = m.home === teamA ? m.ftHome : m.ftAway;
     const bScore = m.home === teamB ? m.ftHome : m.ftAway;
@@ -731,6 +753,10 @@ function computeH2H(teamA, teamB){
     if(margin === 1) margin1++;
     else if(margin === 2) margin2++;
     else if(margin >= 3) margin3plus++;
+
+    const htTotalGoals = (m.htHome || 0) + (m.htAway || 0);
+    if(htTotalGoals < 2) htUnder2++;
+    else htAtLeast2++;
   });
   const total = games.length;
   return {
@@ -746,6 +772,9 @@ function computeH2H(teamA, teamB){
     pctMargin2: total ? (margin2/total*100) : 0,
     pctMargin3plus: total ? (margin3plus/total*100) : 0,
     pctDraws: total ? (draws/total*100) : 0,
+    htUnder2, htAtLeast2,
+    pctHtUnder2: total ? (htUnder2/total*100) : 0,
+    pctHtAtLeast2: total ? (htAtLeast2/total*100) : 0,
     total
   };
 }
@@ -791,6 +820,20 @@ function buildH2HHtml(teamA, teamB, mode){
           <span class="dist-tag">Seri</span>
           <div class="dist-bar"><div style="width:${r.pctDraws}%;background:var(--draw);"></div></div>
           <span class="dist-val">${r.pctDraws.toFixed(0)}% <em>(${r.draws}/${r.total})</em></span>
+        </div>
+      </div>
+  ` : mode === 'ht' ? `
+      <div class="goal-dist">
+        <div class="label" style="margin-top:20px;">Distribusi Gol Babak 1 (HT)</div>
+        <div class="dist-row">
+          <span class="dist-tag">Di bawah 2 gol</span>
+          <div class="dist-bar"><div style="width:${r.pctHtUnder2}%"></div></div>
+          <span class="dist-val">${r.pctHtUnder2.toFixed(0)}% <em>(${r.htUnder2}/${r.total})</em></span>
+        </div>
+        <div class="dist-row">
+          <span class="dist-tag">2 gol atau lebih</span>
+          <div class="dist-bar"><div style="width:${r.pctHtAtLeast2}%;background:var(--accent-2);"></div></div>
+          <span class="dist-val">${r.pctHtAtLeast2.toFixed(0)}% <em>(${r.htAtLeast2}/${r.total})</em></span>
         </div>
       </div>
   ` : `
@@ -1103,7 +1146,83 @@ document.getElementById('predictBtn').addEventListener('click', () => {
   });
 });
 
-const DOMINANCE_MIN_MEETINGS = 5;
+const PREDICT_HT_MIN_MEETINGS = 5;
+
+document.getElementById('predictHtBtn').addEventListener('click', () => {
+  const raw = document.getElementById('predictHtInput').value;
+  const statusEl = document.getElementById('predictHtStatus');
+  const resultEl = document.getElementById('predictHtResult');
+  const threshold = Number(document.getElementById('predictHtThreshold').value) || 60;
+
+  if(!raw.trim()){
+    statusEl.textContent = 'Belum ada data yang ditempel.';
+    statusEl.className = 'err';
+    resultEl.innerHTML = '';
+    return;
+  }
+
+  const fixtures = parseFixtures(raw);
+  if(fixtures.length === 0){
+    statusEl.textContent = 'Tidak ada baris tanggal yang dikenali di data ini.';
+    statusEl.className = 'err';
+    resultEl.innerHTML = '';
+    return;
+  }
+
+  const candidates = [];
+  fixtures.forEach(fx => {
+    const r = computeH2H(fx.home, fx.away);
+    if(r.total < PREDICT_HT_MIN_MEETINGS) return;
+    if(r.pctHtAtLeast2 <= threshold) return;
+    candidates.push({ ...fx, pctHtAtLeast2: r.pctHtAtLeast2, r });
+  });
+
+  candidates.sort((a, b) => b.pctHtAtLeast2 - a.pctHtAtLeast2);
+
+  statusEl.textContent = `${fixtures.length} laga diperiksa, ${candidates.length} laga memenuhi kriteria.`;
+  statusEl.className = 'ok';
+
+  if(candidates.length === 0){
+    resultEl.innerHTML = `<div class="card"><div class="empty-state">Tidak ada pertandingan yang memenuhi kriteria (minimal ${PREDICT_HT_MIN_MEETINGS} pertemuan H2H, lebih dari ${threshold}% laga dengan gol babak 1 \u2265 2).</div></div>`;
+    return;
+  }
+
+  resultEl.innerHTML = candidates.map((c, idx) => `
+    <div class="predict-card" data-idx="${idx}">
+      <div>
+        <div class="predict-teams">${escapeHtml(c.home)}<span class="vs-small">vs</span>${escapeHtml(c.away)}</div>
+        <div class="predict-time">${escapeHtml(c.date)}</div>
+      </div>
+      <div class="predict-stats">
+        <div class="predict-meta">H2H: ${c.r.total} laga</div>
+        <div class="predict-split">
+          <div class="predict-pct-box">
+            <div class="predict-pct">${c.pctHtAtLeast2.toFixed(0)}%</div>
+            <div class="predict-pct-label">2 gol+ HT <em>(${c.r.htAtLeast2}/${c.r.total})</em></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="predict-detail" id="predict-ht-detail-${idx}"></div>
+  `).join('');
+
+  candidates.forEach((c, idx) => {
+    const cardEl = resultEl.querySelector(`.predict-card[data-idx="${idx}"]`);
+    const detailEl = document.getElementById(`predict-ht-detail-${idx}`);
+    cardEl.addEventListener('click', () => {
+      const isOpen = detailEl.classList.contains('open');
+      if(isOpen){
+        detailEl.classList.remove('open');
+        detailEl.innerHTML = '';
+        cardEl.classList.remove('active');
+      } else {
+        detailEl.innerHTML = buildH2HHtml(c.home, c.away, 'ht');
+        detailEl.classList.add('open');
+        cardEl.classList.add('active');
+      }
+    });
+  });
+});
 
 document.getElementById('dominanceBtn').addEventListener('click', () => {
   const threshold = Number(document.getElementById('dominanceThreshold').value);
