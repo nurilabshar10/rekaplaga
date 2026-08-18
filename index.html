@@ -1224,6 +1224,8 @@ document.getElementById('predictHtBtn').addEventListener('click', () => {
   });
 });
 
+const DOMINANCE_MIN_MEETINGS = 5;
+
 document.getElementById('dominanceBtn').addEventListener('click', () => {
   const threshold = Number(document.getElementById('dominanceThreshold').value);
   const statusEl = document.getElementById('dominanceStatus');
